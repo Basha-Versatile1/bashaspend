@@ -1,0 +1,23 @@
+[
+  { "name": "HL", "amount": 34000 },
+  { "name": "Margadarsi", "amount": 12500 },
+  { "name": "Margadarsi", "amount": 16000 },
+  { "name": "Axis Loan", "amount": 15000 },
+  { "name": "Axis Loan1", "amount": 16000 },
+  { "name": "Home", "amount": 9100 },
+  { "name": "IDFC Loan", "amount": 12500 },
+  { "name": "Milk", "amount": 3000 },
+  { "name": "LIC", "amount": 4000 },
+  { "name": "Cleaning", "amount": 500 },
+  { "name": "RD", "amount": 5000 },
+  { "name": "GL", "amount": 10000 },
+  { "name": "Elec", "amount": 1000 },
+  { "name": "Dmart", "amount": 6000 },
+  { "name": "Snacks/Fruits", "amount": 2000 },
+  { "name": "Veg", "amount": 2500 },
+  { "name": "Non-Veg", "amount": 1000 },
+  { "name": "HDFC", "amount": 17000 },
+  { "name": "IDFC Rupee CC", "amount": 14000 },
+  { "name": "One Card", "amount": 8000 },
+  { "name": "SBI GOLD", "amount": 10000 }
+]
