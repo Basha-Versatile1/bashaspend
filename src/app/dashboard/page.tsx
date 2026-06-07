@@ -11,6 +11,8 @@ type Txn = EditTxn;
 
 type MonthOption = { value: string; year: number; month: number; label: string };
 
+type Group = { key: string; total: number; items: Txn[] };
+
 function lastTwelveMonths(): MonthOption[] {
   const now = new Date();
   const out: MonthOption[] = [];
@@ -30,6 +32,18 @@ function lastTwelveMonths(): MonthOption[] {
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
+function groupBy(list: Txn[], keyFn: (t: Txn) => string): Group[] {
+  const map = new Map<string, Group>();
+  for (const t of list) {
+    const k = keyFn(t) || "—";
+    if (!map.has(k)) map.set(k, { key: k, total: 0, items: [] });
+    const g = map.get(k)!;
+    g.total += t.amount;
+    g.items.push(t);
+  }
+  return Array.from(map.values()).sort((a, b) => b.total - a.total);
+}
+
 export default function DashboardPage() {
   const months = lastTwelveMonths();
   const [selected, setSelected] = useState(months[0].value);
@@ -38,6 +52,7 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
   const [overall, setOverall] = useState<number | null>(null);
   const [editing, setEditing] = useState<Txn | null>(null);
+  const [open, setOpen] = useState<Set<string>>(new Set());
 
   const load = useCallback(async (value: string) => {
     const [year, month] = value.split("-").map(Number);
@@ -66,7 +81,7 @@ export default function DashboardPage() {
         setOverall(data.balance);
       }
     } catch {
-      /* ignore — overall balance is best-effort */
+      /* best-effort */
     }
   }, []);
 
@@ -84,17 +99,61 @@ export default function DashboardPage() {
     loadOverall();
   }
 
-  const earned = items
-    .filter((t) => t.type === "credit")
-    .reduce((s, t) => s + t.amount, 0);
-  const spent = items
-    .filter((t) => t.type === "debit")
-    .reduce((s, t) => s + t.amount, 0);
+  function toggleGroup(id: string) {
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const debits = items.filter((t) => t.type === "debit");
+  const credits = items.filter((t) => t.type === "credit");
+  const earned = credits.reduce((s, t) => s + t.amount, 0);
+  const spent = debits.reduce((s, t) => s + t.amount, 0);
   const balance = earned - spent;
 
-  function describe(t: Txn): string {
-    if (t.type === "credit") return t.source || "Credit";
-    return t.category || "Debit";
+  const expenseGroups = groupBy(debits, (t) => t.category || "—");
+  const incomeGroups = groupBy(credits, (t) => t.source || "—");
+
+  function renderGroups(groups: Group[], prefix: string, neg: boolean) {
+    return groups.map((g) => {
+      const id = `${prefix}:${g.key}`;
+      const isOpen = open.has(id);
+      return (
+        <div className="group" key={id}>
+          <button className="group-header" onClick={() => toggleGroup(id)}>
+            <span className="group-caret">{isOpen ? "▾" : "▸"}</span>
+            <span className="group-name">{g.key}</span>
+            <span className="group-count">({g.items.length})</span>
+            <span className={`group-total ${neg ? "spent" : "earned"}`}>
+              {inr(g.total)}
+            </span>
+          </button>
+          {isOpen && (
+            <div className="group-items">
+              {g.items.map((t) => (
+                <button
+                  key={t.id}
+                  className="group-item"
+                  onClick={() => setEditing(t)}
+                >
+                  <span className="gi-date">{formatShortDate(t.date)}</span>
+                  <span className="gi-note">
+                    {t.type === "debit" ? t.reason || "" : t.source || ""}
+                  </span>
+                  <span className={`num ${neg ? "spent" : "earned"}`}>
+                    {neg ? "−" : "+"}
+                    {inr(t.amount)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    });
   }
 
   return (
@@ -160,70 +219,48 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      {/* Transaction list */}
-      <div className="card">
-        {loading && <p className="muted">Loading...</p>}
-        {error && <div className="message error">{error}</div>}
-        {!loading && !error && items.length === 0 && (
-          <p className="muted">No transactions this month.</p>
-        )}
+      {loading && (
+        <div className="card">
+          <p className="muted">Loading...</p>
+        </div>
+      )}
+      {error && <div className="message error">{error}</div>}
 
-        {!loading && items.length > 0 && (
-          <table className="txn-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Date</th>
-                <th>Details</th>
-                <th className="num">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((t, i) => (
-                <tr
-                  key={t.id}
-                  className="txn-clickable"
-                  onClick={() => setEditing(t)}
-                >
-                  <td>{i + 1}</td>
-                  <td>{formatShortDate(t.date)}</td>
-                  <td>
-                    <span className="txn-cat">
-                      <span
-                        className={`txn-badge ${
-                          t.type === "credit" ? "badge-credit" : "badge-debit"
-                        }`}
-                      >
-                        {t.type === "credit" ? "CR" : "DR"}
-                      </span>{" "}
-                      {describe(t)}
-                    </span>
-                    {t.type === "debit" && t.reason && (
-                      <span className="txn-reason">{t.reason}</span>
-                    )}
-                  </td>
-                  <td
-                    className="num"
-                    style={{
-                      color:
-                        t.type === "credit" ? "var(--credit)" : "var(--debit)",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {t.type === "credit" ? "+" : "−"}
-                    {inr(t.amount)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {!loading && items.length > 0 && (
-          <p className="muted" style={{ marginTop: 12, fontSize: 14 }}>
-            Tap a transaction to edit or delete it.
-          </p>
-        )}
-      </div>
+      {/* Expenses grouped by reason */}
+      {!loading && (
+        <div className="card">
+          <h3 className="section-title">Expenses (by reason)</h3>
+          {expenseGroups.length === 0 ? (
+            <p className="muted">No expenses this month.</p>
+          ) : (
+            <>
+              {renderGroups(expenseGroups, "d", true)}
+              <div className="group-total-row">
+                <span>Total spent</span>
+                <span className="spent">{inr(spent)}</span>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Income grouped by source */}
+      {!loading && incomeGroups.length > 0 && (
+        <div className="card">
+          <h3 className="section-title">Income (by source)</h3>
+          {renderGroups(incomeGroups, "c", false)}
+          <div className="group-total-row">
+            <span>Total earned</span>
+            <span className="earned">{inr(earned)}</span>
+          </div>
+        </div>
+      )}
+
+      {!loading && items.length > 0 && (
+        <p className="muted" style={{ fontSize: 14 }}>
+          Tap a reason to expand, then tap an entry to edit or delete it.
+        </p>
+      )}
 
       {editing && (
         <EditTransactionModal

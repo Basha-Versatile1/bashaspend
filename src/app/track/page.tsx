@@ -73,7 +73,8 @@ export default function TrackPage() {
       );
       if (res.ok) {
         const data = await res.json();
-        setItems(data.items);
+        // Show latest first (API returns oldest-first).
+        setItems([...data.items].reverse());
         setTotal(data.total);
       } else {
         setError("Could not load spends.");

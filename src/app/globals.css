@@ -284,6 +284,102 @@ textarea:focus {
   background: #f3f4f6;
 }
 
+/* ---- Grouped expenses/income (Dashboard) ---- */
+.section-title {
+  font-size: 16px;
+  margin: 0 0 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.group {
+  border-bottom: 1px solid var(--border);
+}
+
+.group-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 2px;
+  background: none;
+  border: none;
+  font-size: 17px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.group-caret {
+  color: var(--muted);
+  width: 16px;
+  flex: 0 0 auto;
+}
+
+.group-name {
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+}
+
+.group-count {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.group-total {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.group-items {
+  padding: 0 0 10px 24px;
+}
+
+.group-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+  background: #f9fafb;
+  border: none;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.group-item:active {
+  background: #eef2ff;
+}
+
+.gi-date {
+  flex: 0 0 auto;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.gi-note {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 14px;
+  margin-top: 4px;
+  border-top: 2px solid var(--text);
+  font-weight: 800;
+  font-size: 17px;
+}
+
 /* ---- Cards ---- */
 .card {
   background: var(--card);
